@@ -3,8 +3,10 @@ import { api, formatARS, formatDateAR } from "../lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/ui/tabs";
 import {
-  ArrowUpRight, ArrowDownRight, TrendingUp, ShoppingCart, Wallet, Coins, Pizza,
+  ArrowUpRight, ArrowDownRight, TrendingUp, ShoppingCart, Wallet, Coins, Pizza, Receipt,
 } from "lucide-react";
+import { Button } from "../components/ui/button";
+import CierreCaja from "../components/CierreCaja";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, CartesianGrid, PieChart, Pie, Legend,
 } from "recharts";
@@ -18,6 +20,7 @@ export default function Dashboard() {
   const [breakdown, setBreakdown] = useState([]);
   const [recentSales, setRecentSales] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cierreOpen, setCierreOpen] = useState(false);
 
   const fetchAll = async () => {
     try {
@@ -49,13 +52,24 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6 fade-up" data-testid="page-dashboard">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.1em] text-stone-500">Panel general</p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-stone-900 mt-1">Tu pizzería de un vistazo</h1>
         </div>
-        <div className="text-sm text-stone-500" data-testid="fecha-hoy">Hoy: {formatDateAR(today.start)}</div>
+        <div className="flex items-center gap-3">
+          <div className="text-sm text-stone-500" data-testid="fecha-hoy">Hoy: {formatDateAR(today.start)}</div>
+          <Button
+            onClick={() => setCierreOpen(true)}
+            className="bg-orange-600 hover:bg-orange-700 shadow-sm"
+            data-testid="boton-cierre-caja"
+          >
+            <Receipt className="w-4 h-4 mr-1" /> Cierre de caja
+          </Button>
+        </div>
       </header>
+
+      <CierreCaja open={cierreOpen} onOpenChange={setCierreOpen} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard

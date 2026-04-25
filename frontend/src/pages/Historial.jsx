@@ -6,6 +6,7 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Button } from "../components/ui/button";
 import { History, ShoppingCart, Wallet, Coins, Pizza, Receipt, Share2 } from "lucide-react";
+import { buildWhatsAppUrl } from "../components/WhatsAppSettings";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, CartesianGrid, PieChart, Pie, Legend,
 } from "recharts";
@@ -47,8 +48,7 @@ export default function Historial() {
       `🍕 Pizzas vendidas: ${data.quantity_sold}`,
     ];
     if (top) lines.push(`⭐ Más vendida: ${top.variety_name} (${top.quantity} u.)`);
-    const text = encodeURIComponent(lines.join("\n"));
-    window.open(`https://wa.me/?text=${text}`, "_blank");
+    window.open(buildWhatsAppUrl(lines.join("\n")), "_blank");
   };
 
   return (
