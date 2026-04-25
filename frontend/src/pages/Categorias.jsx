@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card, CardContent } from "../components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "../components/ui/dialog";
 import { Tags, Plus, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Label } from "../components/ui/label";
@@ -103,6 +103,7 @@ export default function Categorias() {
         <DialogContent data-testid="dialog-categoria">
           <DialogHeader>
             <DialogTitle className="font-display">{editing ? "Editar categoría" : "Nueva categoría"}</DialogTitle>
+            <DialogDescription>Nombre con el que clasificarás los gastos.</DialogDescription>
           </DialogHeader>
           <form onSubmit={submit} className="space-y-4">
             <div>

@@ -62,7 +62,7 @@ export default function Dashboard() {
           testid="stat-ventas-hoy"
           label="Ventas hoy"
           value={formatARS(today.total_sales)}
-          sub={`${today.sales_count} operación${today.sales_count !== 1 ? "es" : ""}`}
+          sub={`${today.sales_count} operacion${today.sales_count !== 1 ? "es" : ""}`}
           icon={ShoppingCart} accent="orange"
         />
         <StatCard
