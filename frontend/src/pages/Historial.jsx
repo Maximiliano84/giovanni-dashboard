@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
-import { History, ShoppingCart, Wallet, Coins, Pizza, Receipt } from "lucide-react";
+import { Button } from "../components/ui/button";
+import { History, ShoppingCart, Wallet, Coins, Pizza, Receipt, Share2 } from "lucide-react";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, CartesianGrid, PieChart, Pie, Legend,
 } from "recharts";
@@ -31,12 +32,41 @@ export default function Historial() {
 
   useEffect(() => { load(); }, [date, period]);
 
+  const shareWhatsApp = () => {
+    if (!data) return;
+    const periodLabel = PERIOD_LABELS[data.period];
+    const range = data.start === data.end ? formatDateAR(data.start) : `${formatDateAR(data.start)} → ${formatDateAR(data.end)}`;
+    const top = data.top_varieties[0];
+    const lines = [
+      `🍕 *Giovanni · Resumen ${periodLabel.toLowerCase()}*`,
+      `📅 ${range}`,
+      "",
+      `💰 Ventas: ${formatARS(data.total_sales)}  (${data.sales_count} op.)`,
+      `🧾 Gastos: ${formatARS(data.total_expenses)}  (${data.expenses_count} reg.)`,
+      `📈 Ganancia: ${formatARS(data.profit)}`,
+      `🍕 Pizzas vendidas: ${data.quantity_sold}`,
+    ];
+    if (top) lines.push(`⭐ Más vendida: ${top.variety_name} (${top.quantity} u.)`);
+    const text = encodeURIComponent(lines.join("\n"));
+    window.open(`https://wa.me/?text=${text}`, "_blank");
+  };
+
   return (
     <div className="space-y-6 fade-up" data-testid="page-historial">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-stone-500">Reportes</p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-stone-900 mt-1">Historial</h1>
-        <p className="text-sm text-stone-500 mt-1">Elegí una fecha y un periodo para ver los datos exactos.</p>
+      <header className="flex items-end justify-between gap-3 flex-wrap">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-stone-500">Reportes</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-stone-900 mt-1">Historial</h1>
+          <p className="text-sm text-stone-500 mt-1">Elegí una fecha y un periodo para ver los datos exactos.</p>
+        </div>
+        <Button
+          onClick={shareWhatsApp}
+          disabled={!data}
+          className="bg-emerald-600 hover:bg-emerald-700"
+          data-testid="boton-compartir-whatsapp"
+        >
+          <Share2 className="w-4 h-4 mr-1" /> Compartir por WhatsApp
+        </Button>
       </header>
 
       <Card>

@@ -30,10 +30,7 @@ export default function Layout() {
       {/* Mobile top bar */}
       <div className="md:hidden fixed top-0 inset-x-0 z-30 flex items-center justify-between border-b border-stone-200 bg-white px-4 h-14">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center">
-            <Flame className="w-5 h-5 text-white" />
-          </div>
-          <span className="font-display font-bold text-stone-900">Giovanni</span>
+          <img src="/giovanni-logo.png" alt="Giovanni" className="h-9 w-auto" data-testid="logo-mobile" />
         </div>
         <button
           data-testid="boton-menu-mobile"
@@ -70,15 +67,10 @@ function SidebarContent() {
   return (
     <>
       <div className="px-6 py-6 border-b border-stone-200">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-sm">
-            <Flame className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <div className="font-display font-bold text-lg text-stone-900 leading-none">Giovanni</div>
-            <div className="text-xs text-stone-500 mt-1">Control de pizzería</div>
-          </div>
+        <div className="flex items-center justify-center">
+          <img src="/giovanni-logo.png" alt="Giovanni - Pizza e Passione" className="h-20 w-auto" data-testid="logo-sidebar" />
         </div>
+        <div className="text-center text-[11px] uppercase tracking-[0.18em] text-stone-500 mt-2">Control de pizzería</div>
       </div>
 
       <nav className="flex-1 p-3 space-y-1" data-testid="sidebar-nav">
