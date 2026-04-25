@@ -346,6 +346,95 @@ async def stats_top_varieties(limit: int = 5, period: str = "month"):
     return items
 
 
+def historical_range(date_str: str, period: str):
+    try:
+        d = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Fecha inválida (formato YYYY-MM-DD)")
+    if period == "day":
+        return d.isoformat(), d.isoformat()
+    if period == "week":
+        start = d - timedelta(days=d.weekday())  # Monday
+        end = start + timedelta(days=6)
+        return start.isoformat(), end.isoformat()
+    if period == "month":
+        start = d.replace(day=1)
+        # last day of month
+        if start.month == 12:
+            next_month = start.replace(year=start.year + 1, month=1)
+        else:
+            next_month = start.replace(month=start.month + 1)
+        end = next_month - timedelta(days=1)
+        return start.isoformat(), end.isoformat()
+    raise HTTPException(status_code=400, detail="Periodo inválido (day/week/month)")
+
+
+@api_router.get("/stats/historical")
+async def stats_historical(date: str, period: str = "day"):
+    start, end = historical_range(date, period)
+    sales = await db.sales.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0}).sort("created_at", -1).to_list(10000)
+    expenses = await db.expenses.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0}).sort("created_at", -1).to_list(10000)
+
+    total_sales = sum(s["total"] for s in sales)
+    total_expenses = sum(e["amount"] for e in expenses)
+    qty_sold = sum(s["quantity"] for s in sales)
+
+    # top varieties in this range
+    var_agg = defaultdict(lambda: {"variety_id": None, "variety_name": "", "quantity": 0, "revenue": 0.0})
+    for s in sales:
+        k = s["variety_id"]
+        var_agg[k]["variety_id"] = k
+        var_agg[k]["variety_name"] = s["variety_name"]
+        var_agg[k]["quantity"] += s["quantity"]
+        var_agg[k]["revenue"] += s["total"]
+    top_varieties = sorted(var_agg.values(), key=lambda x: x["quantity"], reverse=True)
+
+    # expenses by category
+    cat_agg = defaultdict(lambda: {"category_id": None, "category_name": "", "amount": 0.0, "count": 0})
+    for e in expenses:
+        k = e["category_id"]
+        cat_agg[k]["category_id"] = k
+        cat_agg[k]["category_name"] = e["category_name"]
+        cat_agg[k]["amount"] += e["amount"]
+        cat_agg[k]["count"] += 1
+    expenses_breakdown = sorted(cat_agg.values(), key=lambda x: x["amount"], reverse=True)
+
+    # daily breakdown across the range
+    s_date = datetime.strptime(start, "%Y-%m-%d").date()
+    e_date = datetime.strptime(end, "%Y-%m-%d").date()
+    daily = {}
+    cur = s_date
+    while cur <= e_date:
+        daily[cur.isoformat()] = {"date": cur.isoformat(), "sales": 0.0, "expenses": 0.0, "profit": 0.0, "quantity": 0}
+        cur += timedelta(days=1)
+    for s in sales:
+        if s["date"] in daily:
+            daily[s["date"]]["sales"] += s["total"]
+            daily[s["date"]]["quantity"] += s["quantity"]
+    for e in expenses:
+        if e["date"] in daily:
+            daily[e["date"]]["expenses"] += e["amount"]
+    for k in daily:
+        daily[k]["profit"] = daily[k]["sales"] - daily[k]["expenses"]
+
+    return {
+        "period": period,
+        "start": start,
+        "end": end,
+        "total_sales": total_sales,
+        "total_expenses": total_expenses,
+        "profit": total_sales - total_expenses,
+        "quantity_sold": qty_sold,
+        "sales_count": len(sales),
+        "expenses_count": len(expenses),
+        "top_varieties": top_varieties[:5],
+        "expenses_breakdown": expenses_breakdown,
+        "daily": sorted(daily.values(), key=lambda x: x["date"]),
+        "sales": sales,
+        "expenses": expenses,
+    }
+
+
 @api_router.get("/stats/expenses-breakdown")
 async def stats_expenses_breakdown(period: str = "month"):
     start, end = date_range_for(period)

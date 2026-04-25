@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { LayoutDashboard, Pizza, ShoppingCart, Wallet, Tags, Menu, X, Flame } from "lucide-react";
+import { LayoutDashboard, Pizza, ShoppingCart, Wallet, Tags, Menu, X, Flame, History } from "lucide-react";
 import { Toaster } from "sonner";
 
 const navItems = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, testid: "nav-dashboard", end: true },
   { to: "/ventas", label: "Ventas", icon: ShoppingCart, testid: "nav-ventas" },
   { to: "/gastos", label: "Gastos", icon: Wallet, testid: "nav-gastos" },
+  { to: "/historial", label: "Historial", icon: History, testid: "nav-historial" },
   { to: "/variedades", label: "Variedades", icon: Pizza, testid: "nav-variedades" },
   { to: "/categorias", label: "Categorías", icon: Tags, testid: "nav-categorias" },
 ];
@@ -32,7 +33,7 @@ export default function Layout() {
           <div className="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center">
             <Flame className="w-5 h-5 text-white" />
           </div>
-          <span className="font-display font-bold text-stone-900">Pizzería</span>
+          <span className="font-display font-bold text-stone-900">Giovanni</span>
         </div>
         <button
           data-testid="boton-menu-mobile"
@@ -74,8 +75,8 @@ function SidebarContent() {
             <Flame className="w-5 h-5 text-white" />
           </div>
           <div>
-            <div className="font-display font-bold text-lg text-stone-900 leading-none">Pizzería</div>
-            <div className="text-xs text-stone-500 mt-1">Control de negocio</div>
+            <div className="font-display font-bold text-lg text-stone-900 leading-none">Giovanni</div>
+            <div className="text-xs text-stone-500 mt-1">Control de pizzería</div>
           </div>
         </div>
       </div>
