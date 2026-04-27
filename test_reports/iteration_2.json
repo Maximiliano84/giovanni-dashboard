@@ -1,0 +1,41 @@
+{
+  "summary": "Refactor iteration tested. Backend: 15/15 pytest cases PASS (11 existing regression + 4 new for /api/settings GET/PUT persistence & strip-non-digits, and /api/stats/historical day/week/month + invalid inputs). Frontend (UI automated): Dashboard loads with DashboardHeader, stat cards, period summary tabs (Hoy/Semana/Mes/Año), Tendencia 30 dias chart, Top variedades chart, Gastos por categoria pie, Ventas recientes list — all extracted sub-components render. Cierre de Caja modal opens, fetches /api/stats/historical?period=day and /api/settings in parallel, shows totals (VENTAS/GASTOS/GANANCIA), sales/expenses details, and Imprimir + WhatsApp + Configurar Nº buttons. WhatsAppSettings dialog opens from ⚙️, persists cleaned digits via PUT /api/settings (verified via GET returning '5491123456789'). Historial page renders date picker, period tabs (Día/Semana/Mes), KPI row, daily trend chart (on week), top varieties + expenses pie, sales/expenses lists, Compartir por WhatsApp button. Nav to Ventas/Gastos/Variedades/Categorías works. No console errors observed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Historial", "issues": ["Uses browser-default <input type='date'> instead of shadcn Calendar popover — inconsistent with rest of app styling (data-testid=input-fecha-historial)"]},
+      {"screen": "Dashboard / Historial charts", "issues": ["Carry-over from iteration_1: ResponsiveContainer may still log -1 width/height on initial paint; set explicit min-height on chart wrappers"]},
+      {"screen": "Dashboard card 'VENTAS HOY'", "issues": ["Label now reads 'operaciones' (typo 'operaciónes' from iteration_1 was fixed) — confirmed OK"]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(optional) Replace native <input type='date'> in Historial with shadcn Calendar+Popover for visual consistency",
+    "(carry-over) Add min-height to Recharts ResponsiveContainer wrappers in Charts.jsx to avoid initial -1 dimension warnings"
+  ],
+  "critical_code_review_comments": [
+    "server.py /api/settings: PUT strips non-digits server-side and upserts by {key:'global'} — correct, idempotent, whatsapp_number persisted as cleaned digits only.",
+    "WhatsAppSettings.buildWhatsAppUrl is now async and fetches /api/settings on every share; consider caching or passing the number in from caller to avoid extra round-trip (Historial + CierreCaja both call it).",
+    "Dashboard.jsx / Historial.jsx were split into focused sub-components (StatCard, Charts TrendChart/TopVarietiesChart/ExpensesPieChart, PeriodSummary, RecentSalesList) — clean separation, no duplicated chart code.",
+    "useDashboardData / useHistoricalData / useSettings hooks correctly wrap loaders in useCallback; list pages (Ventas/Gastos/Variedades/Categorias) also wrapped load/loadAll in useCallback — no stale-closure issues observed.",
+    "No MongoDB _id leakage; Settings model excludes 'key' field via projection in GET.",
+    "Settings endpoint has no auth — acceptable for this app scope (no-auth MVP) but whatsapp_number is a single global value (not per-user)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/iteration_2.json",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "success_rate": {"backend": "100% (15/15)", "frontend": "100% (all core flows)"},
+  "test_credentials": "N/A (no auth)",
+  "seed_data_creation": "Pytest creates TEST_-prefixed varieties/categories/sales/expenses with auto teardown. UI test briefly saved whatsapp_number='5491123456789' via the Cierre de Caja > ⚙️ dialog; restored to '' via PUT /api/settings at end so user data is intact. Real seed data (Cipolla/Palmitos/Giovanni varieties, 2026-04-25 sales, Harina/Muzzarella expenses) untouched.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Regression suite: /app/backend/tests/backend_test.py (15 tests). New tests: test_settings_get_and_put_persistence (strips non-digits, upserts, restores original), test_stats_historical_day/week/month/invalid. Frontend data-testids for refactor: page-dashboard, page-historial, boton-cierre-caja, dialog-cierre-caja, cierre-detalle, boton-config-whatsapp, boton-imprimir-cierre, boton-whatsapp-cierre, dialog-whatsapp, input-whatsapp-numero, boton-guardar-whatsapp, input-fecha-historial, tabs-periodo-historial, tab-historial-dia/semana/mes, rango-historial, card-historial-ventas-lista, card-historial-gastos-lista, boton-compartir-whatsapp. App URL: https://pizzeria-dashboard-2.preview.emergentagent.com.",
+  "rca of the issue": "N/A — no bugs. Refactor is clean, all backend endpoints green, all frontend flows green, no console errors."
+}

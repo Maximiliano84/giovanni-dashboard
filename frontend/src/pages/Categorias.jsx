@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -14,11 +14,11 @@ export default function Categorias() {
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const { data } = await api.get("/expense-categories");
     setItems(data);
-  };
-  useEffect(() => { load(); }, []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const openCreate = () => { setEditing(null); setName(""); setOpen(true); };
   const openEdit = (c) => { setEditing(c); setName(c.name); setOpen(true); };

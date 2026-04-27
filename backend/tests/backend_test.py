@@ -191,3 +191,72 @@ def test_stats_expenses_breakdown(s):
     r = s.get(f"{API}/stats/expenses-breakdown", params={"period": "month"})
     assert r.status_code == 200
     assert isinstance(r.json(), list)
+
+
+# ---------- /api/stats/historical ----------
+def test_stats_historical_day(s):
+    r = s.get(f"{API}/stats/historical", params={"date": "2026-04-25", "period": "day"})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    for k in ["period", "start", "end", "total_sales", "total_expenses", "profit",
+              "quantity_sold", "sales_count", "expenses_count",
+              "top_varieties", "expenses_breakdown", "daily", "sales", "expenses"]:
+        assert k in d
+    assert d["period"] == "day"
+    assert d["start"] == "2026-04-25" and d["end"] == "2026-04-25"
+    assert isinstance(d["daily"], list) and len(d["daily"]) == 1
+
+
+def test_stats_historical_week_month(s):
+    r = s.get(f"{API}/stats/historical", params={"date": "2026-04-25", "period": "week"})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["period"] == "week"
+    # Monday to Sunday = 7 days
+    assert len(d["daily"]) == 7
+
+    r = s.get(f"{API}/stats/historical", params={"date": "2026-04-15", "period": "month"})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["period"] == "month"
+    assert d["start"] == "2026-04-01" and d["end"] == "2026-04-30"
+    assert len(d["daily"]) == 30
+
+
+def test_stats_historical_invalid(s):
+    r = s.get(f"{API}/stats/historical", params={"date": "not-a-date", "period": "day"})
+    assert r.status_code == 400
+    r = s.get(f"{API}/stats/historical", params={"date": "2026-04-25", "period": "decade"})
+    assert r.status_code == 400
+
+
+# ---------- /api/settings ----------
+def test_settings_get_and_put_persistence(s):
+    # GET initial - should be 200 with whatsapp_number present (empty or any string)
+    r = s.get(f"{API}/settings")
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert "whatsapp_number" in d
+    assert isinstance(d["whatsapp_number"], str)
+    original = d["whatsapp_number"]
+
+    try:
+        # PUT - strip non-digits
+        r = s.put(f"{API}/settings", json={"whatsapp_number": "+54 9 (11) 2345-6789"})
+        assert r.status_code == 200, r.text
+        assert r.json()["whatsapp_number"] == "5491123456789"
+
+        # GET to confirm persistence
+        r = s.get(f"{API}/settings")
+        assert r.status_code == 200
+        assert r.json()["whatsapp_number"] == "5491123456789"
+
+        # Overwrite with empty -> cleans to ''
+        r = s.put(f"{API}/settings", json={"whatsapp_number": "abc-"})
+        assert r.status_code == 200
+        assert r.json()["whatsapp_number"] == ""
+        r = s.get(f"{API}/settings")
+        assert r.json()["whatsapp_number"] == ""
+    finally:
+        # Restore original number so we don't wipe user's data
+        s.put(f"{API}/settings", json={"whatsapp_number": original})

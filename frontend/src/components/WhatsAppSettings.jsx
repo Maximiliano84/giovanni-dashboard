@@ -3,30 +3,49 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Button } from "./ui/button";
-import { Settings, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "../lib/api";
 
-const STORAGE_KEY = "giovanni_whatsapp_number";
-
-export const getSavedNumber = () => localStorage.getItem(STORAGE_KEY) || "";
+/** Build a wa.me URL using the saved WhatsApp number from backend settings. */
+export async function buildWhatsAppUrl(message) {
+  let num = "";
+  try {
+    const { data } = await api.get("/settings");
+    num = data?.whatsapp_number || "";
+  } catch (_) {
+    // ignore – open generic share if settings unavailable
+  }
+  const text = encodeURIComponent(message);
+  return num ? `https://wa.me/${num}?text=${text}` : `https://wa.me/?text=${text}`;
+}
 
 export default function WhatsAppSettings({ open, onOpenChange, onSaved }) {
   const [number, setNumber] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) setNumber(getSavedNumber());
+    if (!open) return;
+    api.get("/settings").then((r) => setNumber(r.data?.whatsapp_number || ""));
   }, [open]);
 
-  const save = () => {
-    const cleaned = number.replace(/[^0-9]/g, "");
-    if (cleaned && cleaned.length < 8) {
-      toast.error("Número demasiado corto");
-      return;
+  const save = async () => {
+    setSubmitting(true);
+    try {
+      const cleaned = number.replace(/[^0-9]/g, "");
+      if (cleaned && cleaned.length < 8) {
+        toast.error("Número demasiado corto");
+        return;
+      }
+      const { data } = await api.put("/settings", { whatsapp_number: cleaned });
+      toast.success(cleaned ? "Número guardado" : "Número eliminado");
+      onSaved && onSaved(data.whatsapp_number);
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Error al guardar");
+    } finally {
+      setSubmitting(false);
     }
-    localStorage.setItem(STORAGE_KEY, cleaned);
-    toast.success(cleaned ? "Número guardado" : "Número eliminado");
-    onSaved && onSaved(cleaned);
-    onOpenChange(false);
   };
 
   return (
@@ -37,7 +56,7 @@ export default function WhatsAppSettings({ open, onOpenChange, onSaved }) {
             <MessageCircle className="w-5 h-5 text-emerald-600" /> WhatsApp
           </DialogTitle>
           <DialogDescription>
-            Guardá tu número (con código de país, sin +) para que los resúmenes vayan directo a tu celu.
+            Guardá tu número (con código de país, sin +) para que los resúmenes vayan directo. Se sincroniza entre tus dispositivos.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -52,28 +71,23 @@ export default function WhatsAppSettings({ open, onOpenChange, onSaved }) {
               onChange={(e) => setNumber(e.target.value)}
               data-testid="input-whatsapp-numero"
             />
-            <p className="text-xs text-stone-500 mt-1.5">Argentina: <span className="font-mono">54 9 11 1234 5678</span> → escribí <span className="font-mono">5491112345678</span></p>
+            <p className="text-xs text-stone-500 mt-1.5">
+              Argentina: <span className="font-mono">54 9 11 1234 5678</span> → escribí <span className="font-mono">5491112345678</span>
+            </p>
           </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} data-testid="boton-cancelar-whatsapp">Cancelar</Button>
-          <Button onClick={save} className="bg-emerald-600 hover:bg-emerald-700" data-testid="boton-guardar-whatsapp">Guardar</Button>
+          <Button
+            onClick={save}
+            disabled={submitting}
+            className="bg-emerald-600 hover:bg-emerald-700"
+            data-testid="boton-guardar-whatsapp"
+          >
+            {submitting ? "Guardando..." : "Guardar"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-export function buildWhatsAppUrl(message) {
-  const num = getSavedNumber();
-  const text = encodeURIComponent(message);
-  return num ? `https://wa.me/${num}?text=${text}` : `https://wa.me/?text=${text}`;
-}
-
-export function WhatsAppConfigButton({ onClick }) {
-  return (
-    <Button variant="ghost" size="icon" onClick={onClick} title="Configurar WhatsApp" data-testid="boton-config-whatsapp">
-      <Settings className="w-4 h-4" />
-    </Button>
   );
 }

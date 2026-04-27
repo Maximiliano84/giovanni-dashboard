@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { api, formatARS, formatDateAR, todayISO } from "../lib/api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -17,12 +17,12 @@ export default function Ventas() {
   const [date, setDate] = useState(todayISO());
   const [submitting, setSubmitting] = useState(false);
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     const [v, s] = await Promise.all([api.get("/varieties"), api.get("/sales?limit=200")]);
     setVarieties(v.data);
     setSales(s.data);
-  };
-  useEffect(() => { loadAll(); }, []);
+  }, []);
+  useEffect(() => { loadAll(); }, [loadAll]);
 
   const selected = useMemo(() => varieties.find((v) => v.id === varietyId), [varieties, varietyId]);
   const total = selected ? selected.price * Math.max(0, parseInt(quantity || 0)) : 0;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { api, formatARS } from "../lib/api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -15,11 +15,11 @@ export default function Variedades() {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const { data } = await api.get("/varieties");
     setItems(data);
-  };
-  useEffect(() => { load(); }, []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const openCreate = () => { setEditing(null); setName(""); setPrice(""); setOpen(true); };
   const openEdit = (v) => { setEditing(v); setName(v.name); setPrice(v.price.toString()); setOpen(true); };

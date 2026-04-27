@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { api, formatARS, formatDateAR, todayISO } from "../lib/api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -19,12 +19,12 @@ export default function Gastos() {
   const [date, setDate] = useState(todayISO());
   const [submitting, setSubmitting] = useState(false);
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     const [c, e] = await Promise.all([api.get("/expense-categories"), api.get("/expenses?limit=200")]);
     setCategories(c.data);
     setExpenses(e.data);
-  };
-  useEffect(() => { loadAll(); }, []);
+  }, []);
+  useEffect(() => { loadAll(); }, [loadAll]);
 
   const submit = async (e) => {
     e.preventDefault();

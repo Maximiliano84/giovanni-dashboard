@@ -254,6 +254,33 @@ async def delete_expense(expense_id: str):
     return {"ok": True}
 
 
+# ---------- SETTINGS ----------
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    whatsapp_number: str = ""
+
+
+SETTINGS_KEY = "global"
+
+
+@api_router.get("/settings", response_model=Settings)
+async def get_settings():
+    doc = await db.settings.find_one({"key": SETTINGS_KEY}, {"_id": 0, "key": 0})
+    return Settings(**(doc or {}))
+
+
+@api_router.put("/settings", response_model=Settings)
+async def update_settings(payload: Settings):
+    cleaned = "".join(ch for ch in payload.whatsapp_number if ch.isdigit())
+    data = {"whatsapp_number": cleaned}
+    await db.settings.update_one(
+        {"key": SETTINGS_KEY},
+        {"$set": data},
+        upsert=True,
+    )
+    return Settings(**data)
+
+
 # ---------- STATS ----------
 def date_range_for(period: str):
     today = datetime.now(timezone.utc).date()
