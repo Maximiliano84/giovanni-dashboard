@@ -273,8 +273,8 @@ def date_range_for(period: str):
 
 async def aggregate_period(period: str):
     start, end = date_range_for(period)
-    sales = await db.sales.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0}).to_list(10000)
-    expenses = await db.expenses.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0}).to_list(10000)
+    sales = await db.sales.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0, "total": 1, "quantity": 1}).to_list(10000)
+    expenses = await db.expenses.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0, "amount": 1}).to_list(10000)
     total_sales = sum(s["total"] for s in sales)
     total_expenses = sum(e["amount"] for e in expenses)
     qty_sold = sum(s["quantity"] for s in sales)
@@ -308,8 +308,8 @@ async def stats_trends(days: int = 30):
     start_str = start.isoformat()
     end_str = today.isoformat()
 
-    sales = await db.sales.find({"date": {"$gte": start_str, "$lte": end_str}}, {"_id": 0}).to_list(10000)
-    expenses = await db.expenses.find({"date": {"$gte": start_str, "$lte": end_str}}, {"_id": 0}).to_list(10000)
+    sales = await db.sales.find({"date": {"$gte": start_str, "$lte": end_str}}, {"_id": 0, "date": 1, "total": 1, "quantity": 1}).to_list(10000)
+    expenses = await db.expenses.find({"date": {"$gte": start_str, "$lte": end_str}}, {"_id": 0, "date": 1, "amount": 1}).to_list(10000)
 
     by_day = {}
     for i in range(days):
@@ -334,7 +334,7 @@ async def stats_trends(days: int = 30):
 @api_router.get("/stats/top-varieties")
 async def stats_top_varieties(limit: int = 5, period: str = "month"):
     start, end = date_range_for(period)
-    sales = await db.sales.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0}).to_list(10000)
+    sales = await db.sales.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0, "variety_id": 1, "variety_name": 1, "quantity": 1, "total": 1}).to_list(10000)
     agg = defaultdict(lambda: {"variety_id": None, "variety_name": "", "quantity": 0, "revenue": 0.0})
     for s in sales:
         key = s["variety_id"]
@@ -438,7 +438,7 @@ async def stats_historical(date: str, period: str = "day"):
 @api_router.get("/stats/expenses-breakdown")
 async def stats_expenses_breakdown(period: str = "month"):
     start, end = date_range_for(period)
-    expenses = await db.expenses.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0}).to_list(10000)
+    expenses = await db.expenses.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0, "category_id": 1, "category_name": 1, "amount": 1}).to_list(10000)
     agg = defaultdict(lambda: {"category_id": None, "category_name": "", "amount": 0.0, "count": 0})
     for e in expenses:
         key = e["category_id"]
