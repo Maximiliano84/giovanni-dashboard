@@ -30,7 +30,10 @@ export default function NewSaleCard({ varieties, onCreated }) {
     try {
       await api.post("/sales", { variety_id: varietyId, quantity: q, date });
       toast.success("Venta registrada");
+      // Reset form for the next sale
+      setVarietyId("");
       setQuantity(1);
+      setDate(todayISO());
       onCreated && onCreated();
     } catch (err) {
       toast.error(err?.response?.data?.detail || "Error");

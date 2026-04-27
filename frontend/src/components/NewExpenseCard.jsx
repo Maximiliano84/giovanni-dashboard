@@ -26,8 +26,11 @@ export default function NewExpenseCard({ categories, onCreated }) {
     try {
       await api.post("/expenses", { category_id: categoryId, amount: a, description, date });
       toast.success("Gasto registrado");
+      // Reset form for the next expense
+      setCategoryId("");
       setAmount("");
       setDescription("");
+      setDate(todayISO());
       onCreated && onCreated();
     } catch (err) {
       toast.error(err?.response?.data?.detail || "Error");
