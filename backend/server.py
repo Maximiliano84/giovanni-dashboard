@@ -402,31 +402,47 @@ async def stats_historical(date: str, period: str = "day"):
     sales = await db.sales.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0}).sort("created_at", -1).to_list(10000)
     expenses = await db.expenses.find({"date": {"$gte": start, "$lte": end}}, {"_id": 0}).sort("created_at", -1).to_list(10000)
 
-    total_sales = sum(s["total"] for s in sales)
-    total_expenses = sum(e["amount"] for e in expenses)
-    qty_sold = sum(s["quantity"] for s in sales)
+    return {
+        "period": period,
+        "start": start,
+        "end": end,
+        "total_sales": sum(s["total"] for s in sales),
+        "total_expenses": sum(e["amount"] for e in expenses),
+        "profit": sum(s["total"] for s in sales) - sum(e["amount"] for e in expenses),
+        "quantity_sold": sum(s["quantity"] for s in sales),
+        "sales_count": len(sales),
+        "expenses_count": len(expenses),
+        "top_varieties": _aggregate_top_varieties(sales)[:5],
+        "expenses_breakdown": _aggregate_expenses_by_category(expenses),
+        "daily": _aggregate_daily(sales, expenses, start, end),
+        "sales": sales,
+        "expenses": expenses,
+    }
 
-    # top varieties in this range
-    var_agg = defaultdict(lambda: {"variety_id": None, "variety_name": "", "quantity": 0, "revenue": 0.0})
+
+def _aggregate_top_varieties(sales):
+    agg = defaultdict(lambda: {"variety_id": None, "variety_name": "", "quantity": 0, "revenue": 0.0})
     for s in sales:
         k = s["variety_id"]
-        var_agg[k]["variety_id"] = k
-        var_agg[k]["variety_name"] = s["variety_name"]
-        var_agg[k]["quantity"] += s["quantity"]
-        var_agg[k]["revenue"] += s["total"]
-    top_varieties = sorted(var_agg.values(), key=lambda x: x["quantity"], reverse=True)
+        agg[k]["variety_id"] = k
+        agg[k]["variety_name"] = s["variety_name"]
+        agg[k]["quantity"] += s["quantity"]
+        agg[k]["revenue"] += s["total"]
+    return sorted(agg.values(), key=lambda x: x["quantity"], reverse=True)
 
-    # expenses by category
-    cat_agg = defaultdict(lambda: {"category_id": None, "category_name": "", "amount": 0.0, "count": 0})
+
+def _aggregate_expenses_by_category(expenses):
+    agg = defaultdict(lambda: {"category_id": None, "category_name": "", "amount": 0.0, "count": 0})
     for e in expenses:
         k = e["category_id"]
-        cat_agg[k]["category_id"] = k
-        cat_agg[k]["category_name"] = e["category_name"]
-        cat_agg[k]["amount"] += e["amount"]
-        cat_agg[k]["count"] += 1
-    expenses_breakdown = sorted(cat_agg.values(), key=lambda x: x["amount"], reverse=True)
+        agg[k]["category_id"] = k
+        agg[k]["category_name"] = e["category_name"]
+        agg[k]["amount"] += e["amount"]
+        agg[k]["count"] += 1
+    return sorted(agg.values(), key=lambda x: x["amount"], reverse=True)
 
-    # daily breakdown across the range
+
+def _aggregate_daily(sales, expenses, start, end):
     s_date = datetime.strptime(start, "%Y-%m-%d").date()
     e_date = datetime.strptime(end, "%Y-%m-%d").date()
     daily = {}
@@ -443,23 +459,7 @@ async def stats_historical(date: str, period: str = "day"):
             daily[e["date"]]["expenses"] += e["amount"]
     for k in daily:
         daily[k]["profit"] = daily[k]["sales"] - daily[k]["expenses"]
-
-    return {
-        "period": period,
-        "start": start,
-        "end": end,
-        "total_sales": total_sales,
-        "total_expenses": total_expenses,
-        "profit": total_sales - total_expenses,
-        "quantity_sold": qty_sold,
-        "sales_count": len(sales),
-        "expenses_count": len(expenses),
-        "top_varieties": top_varieties[:5],
-        "expenses_breakdown": expenses_breakdown,
-        "daily": sorted(daily.values(), key=lambda x: x["date"]),
-        "sales": sales,
-        "expenses": expenses,
-    }
+    return sorted(daily.values(), key=lambda x: x["date"])
 
 
 @api_router.get("/stats/expenses-breakdown")

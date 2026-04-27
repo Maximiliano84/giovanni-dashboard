@@ -1,0 +1,36 @@
+{
+  "summary": "Code-quality refactor regression verified. Backend: 15/15 pytest PASS (test_stats_historical_day/week/month, /api/settings GET+PUT persistence, CRUD for varieties/categories/sales/expenses, trends, top-varieties, expenses-breakdown, summary). Real data intact: GET /api/stats/historical?date=2026-04-25&period=day returns total_sales=87500, total_expenses=69000, profit=18500, top_varieties[Cipolla/Palmitos/Giovanni] with variety_name+quantity+revenue, expenses_breakdown[Harina $35000, Muzzarella $34000] with category_name+amount+count, daily (len=1), sales (3), expenses (2). Week period returns 7-day daily array, month returns 30-day array. Frontend (UI automated at preview URL): /ventas renders <NewSaleCard data-testid='card-form-venta'> + <SalesHistoryCard data-testid='card-historial-ventas'> with 3 sale rows (fila-venta-*) and variety Select populated with 14 pizzas (Cipolla/Palmitos/Giovanni visible). /gastos renders <NewExpenseCard data-testid='card-form-gasto'> + <ExpensesHistoryCard data-testid='card-historial-gastos'> with 2 expense rows (fila-gasto-* for Harina/Muzzarella). Dashboard charts all present (card-tendencia, card-top-variedades, card-gastos-categoria) rendering real data with min-h-[256px] wrappers. Historial page renders date picker + period tabs + KPIs + charts + lists + WhatsApp share. Zero console errors across all navigations. No broken imports. data-testids stable as requested.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Historial", "issues": ["Carry-over from iteration_2 (not in scope of refactor): still uses browser-default <input type='date'> instead of shadcn Calendar+Popover. No regression."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Ventas.jsx / Gastos.jsx correctly reduced to ~32 lines each; lift state (varieties/sales/categories/expenses) + loadAll (useCallback) in parent, passing onCreated/onDeleted callbacks. Clean separation.",
+    "NewSaleCard.jsx is further internally split into <VarietyField>/<TotalPreview>/<NoVarieties> helpers — good. SalesHistoryCard similarly split into SalesTable/SaleRow/EmptyState. Same pattern in NewExpenseCard/ExpensesHistoryCard. Consistent.",
+    "Charts.jsx module-scope constants (AREA_MARGIN, BAR_MARGIN, TOOLTIP_STYLE, PIE_TOOLTIP_STYLE, LEGEND_STYLE, AXIS_TICK_X/Y, AXIS_TICK_BAR_Y, AXIS_LINE_X, BAR_RADIUS) + named formatters (formatTickDate, formatTickAmount, trendTooltipFormatter, topVarietiesFormatter, emptyLabelFormatter) — stable refs prevent Recharts re-renders. min-h-[256px] added to chart wrapper divs as planned.",
+    "server.py helpers _aggregate_top_varieties/_aggregate_expenses_by_category/_aggregate_daily keep the /stats/historical endpoint slim; response shape unchanged (verified via live curl).",
+    "WhatsAppSettings.buildWhatsAppUrl now logs via console.warn on fetch failure — good for debug visibility; no silent catch.",
+    "No MongoDB _id leakage in any response. Settings PUT still strips non-digits server-side.",
+    "No duplicated table/form code across Ventas/Gastos; sub-components are self-contained and reusable."
+  ],
+  "updated_files": [
+    "/app/test_reports/iteration_3.json",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "success_rate": {"backend": "100% (15/15)", "frontend": "100% (all refactor targets verified)"},
+  "test_credentials": "N/A (no auth app)",
+  "seed_data_creation": "Pytest creates TEST_-prefixed fixtures with autouse teardown. No modifications to real user data (Cipolla/Palmitos/Giovanni, 2026-04-25 sales totaling $87.500, Harina/Muzzarella expenses totaling $69.000). Settings whatsapp_number restored to original in finally block.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Regression suite at /app/backend/tests/backend_test.py (15 tests, 100% green). Charts testids used on Dashboard = card-tendencia/card-top-variedades/card-gastos-categoria; on Historial = card-historial-tendencia/card-historial-top-variedades/card-historial-gastos-categoria. Ventas/Gastos refactor testids: card-form-venta, card-historial-ventas, fila-venta-{id}, card-form-gasto, card-historial-gastos, fila-gasto-{id}, select-variedad-venta/opcion-variedad-{id}, select-categoria-gasto/opcion-categoria-{id}, input-cantidad-venta, input-fecha-venta, input-monto-gasto, input-fecha-gasto, input-descripcion-gasto, boton-registrar-venta, boton-registrar-gasto. Real data expectations for 2026-04-25 day: total_sales=87500, total_expenses=69000, profit=18500.",
+  "rca of the issue": "N/A — refactor iteration clean, no bugs introduced."
+}

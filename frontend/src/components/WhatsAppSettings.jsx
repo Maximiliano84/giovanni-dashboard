@@ -13,8 +13,9 @@ export async function buildWhatsAppUrl(message) {
   try {
     const { data } = await api.get("/settings");
     num = data?.whatsapp_number || "";
-  } catch (_) {
-    // ignore – open generic share if settings unavailable
+  } catch (err) {
+    // Graceful degradation: fall back to generic share if settings unavailable.
+    console.warn("Failed to load WhatsApp settings, using generic share:", err);
   }
   const text = encodeURIComponent(message);
   return num ? `https://wa.me/${num}?text=${text}` : `https://wa.me/?text=${text}`;
